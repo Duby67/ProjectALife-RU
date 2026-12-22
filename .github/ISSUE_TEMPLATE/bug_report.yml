@@ -1,0 +1,14 @@
+name: Ошибка перевода
+description: Неточный перевод, пропущенная строка или ошибка совместимости.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Где возникла ошибка?
+      description: Укажите версию игры, оригинального мода и русификатора, исходный текст или скриншот.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что должно быть вместо этого?
