@@ -1,0 +1,9 @@
+name: Предложение
+description: Предложение по переводу или инструментам.
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Что нужно изменить и зачем?
+    validations:
+      required: true
