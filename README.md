@@ -1,5 +1,7 @@
 # ProjectALife-RU
 
+<img src="docs/assets/ProjectALife-RU-README.png" alt="Project A-Life RU" width="160">
+
 [![Project A-Life 1.5.6](https://img.shields.io/badge/Project%20A--Life-1.5.6-2563eb)](https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183)
 [![Project Zomboid — B42.23+](https://img.shields.io/badge/Project%20Zomboid-B42.23%2B-876f49)](https://store.steampowered.com/app/108600/Project_Zomboid/)
 [![CI](https://github.com/Duby67/ProjectALife-RU/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Duby67/ProjectALife-RU/actions/workflows/ci.yml)
