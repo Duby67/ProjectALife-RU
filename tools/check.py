@@ -44,9 +44,11 @@ def check_tracked_paths(paths):
 
 
 def main():
-    tracked = subprocess.check_output(
-        ["git", "ls-files", "-z"], cwd=ROOT
-    ).decode("utf-8", errors="surrogateescape").split("\0")
+    tracked = (
+        subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        .decode("utf-8", errors="surrogateescape")
+        .split("\0")
+    )
     errors = check_tracked_paths(tracked) + check_translations(ROOT)
     if errors:
         print("\n".join(errors))
