@@ -1,6 +1,6 @@
 # ProjectALife-RU
 
-[![Release](https://img.shields.io/github/v/release/Duby67/ProjectALife-RU?label=Release&logo=github)](https://github.com/Duby67/ProjectALife-RU/releases)
+[![Project A-Life 1.5.6](https://img.shields.io/badge/Project%20A--Life-1.5.6-2563eb)](https://steamcommunity.com/sharedfiles/filedetails/?id=3803984183)
 [![Project Zomboid — B42.23+](https://img.shields.io/badge/Project%20Zomboid-B42.23%2B-876f49)](https://store.steampowered.com/app/108600/Project_Zomboid/)
 [![CI](https://github.com/Duby67/ProjectALife-RU/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Duby67/ProjectALife-RU/actions/workflows/ci.yml)
 ![Steam Workshop — скоро](https://img.shields.io/badge/Steam%20Workshop-%D0%A1%D0%BA%D0%BE%D1%80%D0%BE-171a21?logo=steam&logoColor=white)
@@ -19,12 +19,12 @@ Project A-Life добавляет в игру выживших NPC и групп
 
 ## Разработка
 
+- [Участие в проекте](docs/CONTRIBUTING.md).
 - [Структура и работа с оригиналом](docs/DEVELOPMENT.md).
-- [Изменения версий](docs/CHANGELOG.md).
+- [Правила перевода](docs/TRANSLATION.md).
+- [Порядок выпуска](docs/RELEASING.md), [история изменений](docs/CHANGELOG.md).
+- [Безопасность](docs/SECURITY.md), [план разработки](docs/TODO.md).
 
-Для локальной проверки нужен Python 3.11+:
+## Лицензия
 
-```sh
-python tools/check.py
-python -m unittest discover -s tests
-```
+[MITNC-1.0](LICENSE) применяется к собственным материалам проекта в пределах принадлежащих ему прав. Права на A-Life, Project Zomboid и сторонние материалы остаются у их правообладателей.
