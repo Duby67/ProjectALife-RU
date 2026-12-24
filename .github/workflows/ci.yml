@@ -52,11 +52,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Check development source
+        if: github.base_ref == 'develop' && github.head_ref == 'main'
+        run: exit 1
       - name: Release source
         if: github.base_ref == 'main' && (github.head_ref != 'develop' || github.event.pull_request.head.repo.full_name != github.repository)
         run: |
           echo "::error::Only the repository's develop branch may merge into main."
           exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.base_ref == 'main'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release version
+        if: github.base_ref == 'main'
+        run: python3 tools/release.py
 
   checks:
     if: always() && github.event_name == 'pull_request'
@@ -67,3 +78,28 @@ jobs:
       - name: Required jobs
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create tag and release on the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git rev-parse --verify HEAD^2
+          tag=$(python3 tools/release.py --publish)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$GITHUB_SHA"
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
