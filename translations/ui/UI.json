@@ -1,0 +1,10 @@
+{
+  "UI_optionscreen_binding_ALife_AnswerStrip": "Открыть или закрыть панель ответов A-Life",
+  "UI_optionscreen_binding_ALife_Journal": "Открыть журнал A-Life",
+  "UI_optionscreen_binding_ALife_OpenCreator": "Открыть редактор A-Life",
+  "UI_optionscreen_binding_ALife_PeekDoor": "Заглянуть за дверь",
+  "UI_optionscreen_binding_ALife_RecTag": "Запись манёвров — показать список меток",
+  "UI_optionscreen_binding_ALife_RecToggle": "Начать или остановить запись манёвров",
+  "UI_optionscreen_binding_ALife_TalkKey": "Заговорить с ближайшим персонажем A-Life",
+  "UI_optionscreen_binding_ALife_WorldStatus": "Открыть сводку о мире A-Life"
+}

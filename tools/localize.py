@@ -1,0 +1,135 @@
+"""Read only localization data. Never load scripts from a mod."""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from tools.check import ROOT, unique_object
+
+MOD = "mods/ProjectALifeNPCs"
+DEFAULT = ROOT / "upstream/3803984183"
+STEAM = Path("C:/Program Files (x86)/Steam/steamapps/workshop/content/108600/3803984183")
+EN = "42.20/media/lua/shared/Translate/EN"
+NAMES = ("IG_UI.json", "ItemName.json", "Sandbox.json", "UI.json")
+TOKENS = re.compile(r"%[1-9]\d*|%[sdf]|\{[\w.]+\}|<[^<>\n]+>")
+
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf8",
+        newline="\n",
+    )
+
+
+def flat(raw):
+    obj = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
+    if not isinstance(obj, dict) or any(
+        not isinstance(v, str) or not v.strip() or "\0" in v for v in obj.values()
+    ):
+        raise ValueError("Expected a flat dictionary of nonempty strings")
+    return obj
+
+
+def compatible(source, value):
+    return sorted(TOKENS.findall(source)) == sorted(TOKENS.findall(value))
+
+
+def dialogue(name, text):
+    block = ""
+    for line in text.splitlines():
+        if line and not line[0].isspace():
+            block = line.strip()
+        match = re.fullmatch(r"\s+(t\.(?:[\w-]+\.)*\d+)\s+(.+)", line)
+        if match:
+            yield f"{name}|{block}|{match[1]}", match[2]
+
+
+def extract(base):
+    hashes = {}
+
+    def read(name):
+        raw = (base / name).read_bytes()
+        hashes[name] = hashlib.sha256(raw).hexdigest()
+        return raw
+
+    info = read("42.20/mod.info").decode("utf-8-sig").splitlines()
+    if "id=ProjectALifeNPCs" not in info:
+        raise ValueError("Wrong mod ID")
+    version = next(line.split("=", 1)[1] for line in info if line.startswith("modversion="))
+    ui = {name: flat(read(f"{EN}/{name}")) for name in NAMES}
+    lines = {}
+    for path in sorted((base / "common/alife_runtime").rglob("*.alife")):
+        name = path.relative_to(base).as_posix()
+        for key, value in dialogue(name, read(name).decode("utf-8-sig")):
+            if key in lines:
+                raise ValueError(f"Duplicate dialogue: {key}")
+            lines[key] = value
+    if not lines:
+        raise ValueError("Missing dialogue")
+    return {"version": version, "workshop": "3803984183", "sha256": hashes}, ui, lines
+
+
+def candidates(folder, ui):
+    result = {}
+    for name in NAMES:
+        path = folder / name
+        if not path.is_file():
+            continue
+        if path.is_symlink():
+            raise ValueError(f"Unexpected link: {path}")
+        values = flat(path.read_bytes())
+        accepted = {
+            k: v
+            for k, v in values.items()
+            if k in ui[name] and v != ui[name][k] and compatible(ui[name][k], v)
+        }
+        print(name, len(accepted), "candidates, rejected", len(values) - len(accepted))
+        result[name] = accepted
+    if not any(result.values()):
+        raise ValueError("No matching JSON translations")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, default=DEFAULT if DEFAULT.exists() else STEAM)
+    parser.add_argument("--ru", type=Path)
+    parser.add_argument("--export-ui", action="store_true")
+    args = parser.parse_args()
+    manifest, ui, lines = extract(args.source / MOD)
+    pin = ROOT / "manifests/source.json"
+    save(ROOT / "work/source.json", manifest)
+    if json.loads(pin.read_text(encoding="utf8")) != manifest:
+        raise ValueError("Source changed. Review version and hashes in a separate branch.")
+    work = ROOT / "work"
+    save(work / "english.json", {"ui": ui, "dialogue": lines})
+    checked = {}
+    for name, source in ui.items():
+        path = ROOT / "translations/ui" / name
+        ru = flat(path.read_bytes()) if path.exists() else {}
+        bad = [
+            k
+            for k, v in ru.items()
+            if k not in source or v == source[k] or not compatible(source[k], v)
+        ]
+        if bad:
+            raise ValueError(f"{name}: {bad}")
+        if ru:
+            checked[name] = ru
+        print(name, len(ru), "/", len(source))
+    print("Dialogue", len(lines))
+    if args.export_ui:
+        out = ROOT / "dist/ui-preview"
+        out.mkdir(parents=True, exist_ok=False)
+        for name, values in checked.items():
+            save(out / "42/media/lua/shared/Translate/RU" / name, values)
+    if args.ru:
+        save(work / "candidates.json", candidates(args.ru, ui))
+
+
+if __name__ == "__main__":
+    main()
