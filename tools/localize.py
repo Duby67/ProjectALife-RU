@@ -157,7 +157,7 @@ def package(checked):
             archive.read(name) != body for name, body in files.items()
         ):
             raise ValueError("Invalid archive")
-    output = ROOT / "dist/ProjectALifeRU-0.1.0-mp-test.zip"
+    output = ROOT / "dist/ProjectALifeRU-0.1.0-mp-test2.zip"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(buffer.getvalue())
     digest = hashlib.sha256(buffer.getvalue()).hexdigest()

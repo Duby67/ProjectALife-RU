@@ -13,15 +13,15 @@
 
 ## Очередь вычитки NPC
 
-Все ответы уже входят в [тестовую сборку](MULTIPLAYER.txt). Вычитано персонажей — 10 из 40. Первые восемь завершены до начала списка. Осталось персонажей — 30, ответов — 4725. Число рядом с именем — количество ответов в `node.json`.
+Все ответы уже входят в [тестовую сборку](MULTIPLAYER.txt). Вычитано персонажей — 15 из 40. Первые восемь завершены до начала списка. Осталось персонажей — 25, ответов — 3925. Число рядом с именем — количество ответов в `node.json`.
 
 - [x] Rose Kessler (`vp_1078`) — 157
 - [x] Everett Bishop (`vp_1084`) — 160
-- [ ] Douglas Holbrook (`vp_1090`) — 157
-- [ ] Jeremiah Logsdon (`vp_1097`) — 158
-- [ ] Zachary Ramsey (`vp_1140`) — 157
-- [ ] Celeste Stamper (`vp_1157`) — 162
-- [ ] Tonya Tackett (`vp_1178`) — 166
+- [x] Douglas Holbrook (`vp_1090`) — 157
+- [x] Jeremiah Logsdon (`vp_1097`) — 158
+- [x] Zachary Ramsey (`vp_1140`) — 157
+- [x] Celeste Stamper (`vp_1157`) — 162
+- [x] Tonya Tackett (`vp_1178`) — 166
 - [ ] Vi Quillen (`vp_1186`) — 160
 - [ ] Gloria Napier (`vp_1207`) — 153
 - [ ] Harvey Napier (`vp_1208`) — 155
