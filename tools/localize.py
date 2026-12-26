@@ -94,11 +94,28 @@ def candidates(folder, ui):
     return result
 
 
+def game_dialogue(translated):
+    result = {}
+    seen = set()
+    for key, value in translated.items():
+        path, block, field = key.split("|")
+        kind, identifier = block.split(" ")
+        parts = (Path(path).stem, kind, identifier, field)
+        game_key = "IGUI_PALRU_" + "_".join(parts).replace(".", "_")
+        if game_key.lower() in seen or not re.fullmatch(r"[a-zA-Z0-9_]+", game_key):
+            raise ValueError(f"Invalid or ambiguous key: {key}")
+        seen.add(game_key.lower())
+        result[game_key] = value
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=DEFAULT if DEFAULT.exists() else STEAM)
     parser.add_argument("--ru", type=Path)
-    parser.add_argument("--export-ui", action="store_true")
+    exports = parser.add_mutually_exclusive_group()
+    exports.add_argument("--export-ui", action="store_true")
+    exports.add_argument("--export-preview", action="store_true")
     args = parser.parse_args()
     manifest, ui, lines = extract(args.source / MOD)
     pin = ROOT / "manifests/source.json"
@@ -121,12 +138,33 @@ def main():
         if ru:
             checked[name] = ru
         print(name, len(ru), "/", len(source))
-    print("Dialogue", len(lines))
-    if args.export_ui:
-        out = ROOT / "dist/ui-preview"
+    translated = {}
+    for group in ("node", "question", "pool"):
+        path = ROOT / "translations/dialogue" / f"{group}.json"
+        for key, value in flat(path.read_bytes()).items():
+            if key not in lines or not key.split("|")[1].startswith(group + " "):
+                raise ValueError(f"Unknown or misplaced dialogue: {key}")
+            if len(value.splitlines()) != 1 or not compatible(lines[key], value):
+                raise ValueError(f"Invalid dialogue: {key}")
+            translated[key] = value
+    if missing := lines.keys() - translated.keys():
+        raise ValueError(f"Missing dialogue: {sorted(missing)[:5]}")
+    print("Dialogue", len(translated), "/", len(lines))
+    entries = game_dialogue(translated)
+    if args.export_ui or args.export_preview:
+        out = ROOT / "dist" / ("dialogue-preview" if args.export_preview else "ui-preview")
+        if args.export_preview:
+            ui_values = checked["IG_UI.json"]
+            if entries.keys() & ui_values.keys():
+                raise ValueError("Dialogue and UI key collision")
+            ui_values.update(entries)
         out.mkdir(parents=True, exist_ok=False)
         for name, values in checked.items():
             save(out / "42/media/lua/shared/Translate/RU" / name, values)
+        if args.export_preview:
+            script = out / "42/media/lua/shared/ProjectALifeRU/VisitorDialogue.lua"
+            script.parent.mkdir(parents=True)
+            script.write_bytes((ROOT / "runtime/VisitorDialogue.lua").read_bytes())
     if args.ru:
         save(work / "candidates.json", candidates(args.ru, ui))
 
