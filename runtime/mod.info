@@ -1,0 +1,7 @@
+name=Project A-Life RU [MP Test]
+id=ProjectALifeRU
+require=ProjectALifeNPCs
+loadModAfter=ProjectALifeNPCs
+versionMin=42.23.0
+modversion=0.1.0
+description=Russian interface and visitor dialogue for Project A-Life 1.5.6. Multiplayer test build. Select Russian in game settings.

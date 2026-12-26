@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import json
 import re
+import zipfile
+from io import BytesIO
 from pathlib import Path
 
 from tools.check import ROOT, unique_object
@@ -129,6 +131,42 @@ def review_data(ui, checked, lines, translated, index):
     ]
 
 
+def package(checked):
+    base = "ProjectALifeRU/42/"
+    shared = base + "media/lua/shared/"
+    files = {
+        "ProjectALifeRU/common/": b"",
+        "INSTALL-RU.txt": (ROOT / "docs/MULTIPLAYER.txt").read_bytes(),
+        base + "mod.info": (ROOT / "runtime/mod.info").read_bytes(),
+        shared + "ProjectALifeRU/VisitorDialogue.lua": (
+            ROOT / "runtime/VisitorDialogue.lua"
+        ).read_bytes(),
+    }
+    for name in NAMES:
+        body = json.dumps(checked[name], ensure_ascii=False, indent=2, sort_keys=True)
+        files[shared + "Translate/RU/" + name] = (body + "\n").encode()
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, body in sorted(files.items()):
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = (0o40755 << 16 | 16) if info.is_dir() else 0o100644 << 16
+            archive.writestr(info, body, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(buffer) as archive:
+        if archive.namelist() != sorted(files) or any(
+            archive.read(name) != body for name, body in files.items()
+        ):
+            raise ValueError("Invalid archive")
+    output = ROOT / "dist/ProjectALifeRU-0.1.0-mp-test.zip"
+    output.parent.mkdir(exist_ok=True)
+    output.write_bytes(buffer.getvalue())
+    digest = hashlib.sha256(buffer.getvalue()).hexdigest()
+    output.with_suffix(".zip.sha256").write_text(
+        f"{digest}  {output.name}\n", encoding="ascii", newline="\n"
+    )
+    print(output, digest)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=DEFAULT if DEFAULT.exists() else STEAM)
@@ -137,6 +175,7 @@ def main():
     exports = parser.add_mutually_exclusive_group()
     exports.add_argument("--export-ui", action="store_true")
     exports.add_argument("--export-preview", action="store_true")
+    exports.add_argument("--package", action="store_true")
     args = parser.parse_args()
     manifest, ui, lines = extract(args.source / MOD)
     pin = ROOT / "manifests/source.json"
@@ -177,13 +216,15 @@ def main():
         rows = review_data(ui, checked, lines, translated, index.read_text(encoding="utf-8-sig"))
         save(work / "review/current.json", rows)
         print("Review rows:", len(rows), "Original only:", sum(r["ru"] is None for r in rows))
+    if args.export_preview or args.package:
+        ui_values = checked["IG_UI.json"]
+        if entries.keys() & ui_values.keys():
+            raise ValueError("Dialogue and UI key collision")
+        ui_values.update(entries)
+    if args.package:
+        package(checked)
     if args.export_ui or args.export_preview:
         out = ROOT / "dist" / ("dialogue-preview" if args.export_preview else "ui-preview")
-        if args.export_preview:
-            ui_values = checked["IG_UI.json"]
-            if entries.keys() & ui_values.keys():
-                raise ValueError("Dialogue and UI key collision")
-            ui_values.update(entries)
         out.mkdir(parents=True, exist_ok=False)
         for name, values in checked.items():
             save(out / "42/media/lua/shared/Translate/RU" / name, values)
