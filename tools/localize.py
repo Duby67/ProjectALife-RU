@@ -109,10 +109,31 @@ def game_dialogue(translated):
     return result
 
 
+def review_data(ui, checked, lines, translated, index):
+    people = dict(
+        re.findall(r"^person (vp_\d+)\s+idx.arch .*?\s+idx.sex ([mf])", index, re.MULTILINE)
+    )
+    rows = []
+    for name, source in ui.items():
+        for key, en in source.items():
+            ru = checked.get(name, {}).get(key)
+            rows.append((name, key, en, ru, None))
+    for key, en in lines.items():
+        block = key.split("|")[1]
+        group, identifier = block.split(" ")
+        sex = people[identifier.split(".")[0]] if group == "node" else None
+        rows.append((group + ".json", key, en, translated[key], sex))
+    return [
+        {"file": file, "key": key, "en": en, "ru": ru, "speaker": sex}
+        for file, key, en, ru, sex in sorted(rows)
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", type=Path, default=DEFAULT if DEFAULT.exists() else STEAM)
     parser.add_argument("--ru", type=Path)
+    parser.add_argument("--review", action="store_true")
     exports = parser.add_mutually_exclusive_group()
     exports.add_argument("--export-ui", action="store_true")
     exports.add_argument("--export-preview", action="store_true")
@@ -151,6 +172,11 @@ def main():
         raise ValueError(f"Missing dialogue: {sorted(missing)[:5]}")
     print("Dialogue", len(translated), "/", len(lines))
     entries = game_dialogue(translated)
+    if args.review:
+        index = args.source / MOD / "common/alife_runtime/visitors/index.alife"
+        rows = review_data(ui, checked, lines, translated, index.read_text(encoding="utf-8-sig"))
+        save(work / "review/current.json", rows)
+        print("Review rows:", len(rows), "Original only:", sum(r["ru"] is None for r in rows))
     if args.export_ui or args.export_preview:
         out = ROOT / "dist" / ("dialogue-preview" if args.export_preview else "ui-preview")
         if args.export_preview:
