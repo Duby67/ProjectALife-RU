@@ -1,4 +1,4 @@
-name=Project A-Life RU [MP Test 2]
+name=Project A-Life RU [MP Test 3]
 id=ProjectALifeRU
 require=ProjectALifeNPCs
 loadModAfter=ProjectALifeNPCs

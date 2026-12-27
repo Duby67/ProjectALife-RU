@@ -157,7 +157,7 @@ def package(checked):
             archive.read(name) != body for name, body in files.items()
         ):
             raise ValueError("Invalid archive")
-    output = ROOT / "dist/ProjectALifeRU-0.1.0-mp-test2.zip"
+    output = ROOT / "dist/ProjectALifeRU-0.1.0-mp-test3.zip"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(buffer.getvalue())
     digest = hashlib.sha256(buffer.getvalue()).hexdigest()
@@ -217,6 +217,14 @@ def main():
         save(work / "review/current.json", rows)
         print("Review rows:", len(rows), "Original only:", sum(r["ru"] is None for r in rows))
     if args.export_preview or args.package:
+        from tools.lua_strings import validate
+
+        name = "IG_UI.json"
+        extra = validate(
+            args.source / MOD / "42.20/media/lua", ROOT / "translations/lua.json", ui[name]
+        )
+        print("Lua", len(extra))
+        checked[name].update(extra)
         ui_values = checked["IG_UI.json"]
         if entries.keys() & ui_values.keys():
             raise ValueError("Dialogue and UI key collision")
